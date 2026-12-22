@@ -9,12 +9,12 @@ const $ = (id) => document.getElementById(id);
 // Siluetas para los botones (vista cenital, proa a la derecha), en caja de 40x24.
 const SIL = {
   human: {
-    collector: 'M6 7h18v3h6v-3h4v10h-4v-3h-6v3H6zM10 3h10v3H10zM10 18h10v3H10z',
-    fighter: 'M8 10h6l4-8h4l-1 8 13 2-13 2 1 8h-4l-4-8H8z',
-    corvette: 'M5 10h6V5h12v5h7l6 2-6 2h-7v5H11v-5H5z',
-    frigate: 'M3 7h6v2h22v2h6v2h-6v2H9v2H3zM12 5h14v3H12zM12 16h14v3H12z',
-    destroyer: 'M2 6h6v2h20v-2h10v3H30v6h8v3H28v-2H8v2H2zM12 3h3v4h-3zM12 17h3v4h-3zM20 3h3v4h-3zM20 17h3v4h-3z',
-    mothership: 'M2 8h5v1h7V2h4v7h16l4 3-4 3H18v7h-4v-7H7v1H2z',
+    collector: 'M3 9h4V4h13v4h3l5-2v12l-5-2h-3v4H7v-5H3zM22 1h8l7 6-2 2-6-5h-7zM22 23h8l7-6-2-2-6 5h-7z',
+    fighter: 'M5 7h9l3-5h-3V1h14v1h-5l-2 6 7 2 10 2-10 2-7 2 2 6h5v1H14v-1h3l-3-5H5v-3h2v-4H5z',
+    corvette: 'M3 2h15l5 2-5 3h-4v2h13l2-4h5l4 4v6l-4 4h-5l-2-4H14v2h4l5 3-5 2H3v-5h5V7H3z',
+    frigate: 'M2 8h4V4h16v2h16v2H22v2h5l5 2-5 2h-5v2h16v2H22v2H6v-4H2z',
+    destroyer: 'M1 8h3V1h4l4 4h15l12 4v1H25v4h14v1l-12 4H12l-4 4H4v-7H1z',
+    mothership: 'M2 8h2l1-3h3v3h5V1h5v8h5l1-2h9l6 4v2l-6 4h-9l-1-2h-5v8h-5v-7H8v3H5l-1-3H2z',
   },
   alien: {
     collector: 'M5 12C7 4 20 2 25 8l10-3-7 7 7 7-10-3C20 22 7 20 5 12z',
