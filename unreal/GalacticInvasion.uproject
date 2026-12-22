@@ -1,0 +1,9 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "Games",
+	"Description": "Estrategia en tiempo real en el espacio, en 3D completo.",
+	"Modules": [
+		{ "Name": "GalacticInvasion", "Type": "Runtime", "LoadingPhase": "Default" }
+	]
+}

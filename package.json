@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build:cpp": "cmake -S unreal/Tests -B unreal/Tests/build -DCMAKE_BUILD_TYPE=Release && cmake --build unreal/Tests/build --config Release",
+    "test:cpp": "npm run build:cpp && ctest --test-dir unreal/Tests/build -C Release --output-on-failure",
+    "test:port": "npm run build:cpp && node unreal/Tests/compare.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

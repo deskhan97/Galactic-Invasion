@@ -10,6 +10,9 @@ npm test         # simulación y equilibrio, sin navegador
 npm run build    # versión final en dist/
 ```
 
+El juego está pasando a **Unreal Engine 5.8**: ver [`unreal/`](unreal/README.md). Esta versión web queda como prototipo
+y como referencia para comprobar las reglas.
+
 ## Código
 
 | Archivo | Contenido |

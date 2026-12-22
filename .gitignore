@@ -1,3 +1,14 @@
 node_modules
 dist
 .DS_Store
+
+# Unreal
+unreal/Binaries
+unreal/Build
+unreal/DerivedDataCache
+unreal/Intermediate
+unreal/Saved
+unreal/.vs
+unreal/*.sln
+unreal/*.slnx
+unreal/Tests/build
