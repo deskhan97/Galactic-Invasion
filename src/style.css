@@ -1,0 +1,136 @@
+:root {
+  color-scheme: dark;
+  --team: #4db8ff;
+  --ink: #ece6dc;
+  --dim: #a89f93;
+  --plate: rgba(17, 15, 15, 0.84);
+  --line: rgba(236, 230, 220, 0.16);
+  --ore: #ffb25c;
+  --bad: #ff6a4d;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #050507; color: var(--ink); }
+body { font: 500 15px/1.4 Saira, 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+canvas#view, canvas#overlay { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+canvas#view { touch-action: none; outline: none; }
+canvas#overlay { pointer-events: none; }
+
+button, select {
+  font: inherit; color: var(--ink); background: rgba(236, 230, 220, 0.08); border: 1px solid var(--line);
+  border-radius: 3px; padding: 6px 12px; min-height: 36px; cursor: pointer;
+}
+select { background: #1d1a1a; font-size: 16px; }
+button:hover { background: rgba(236, 230, 220, 0.18); }
+button:focus-visible, select:focus-visible, summary:focus-visible, [role='radio']:focus-visible { outline: 2px solid var(--team); outline-offset: 2px; }
+button.on { background: var(--team); color: #08090b; border-color: transparent; }
+button.primary { background: var(--team); color: #08090b; border-color: transparent; font-weight: 700; min-height: 46px; padding-inline: 20px; }
+button.primary:hover { filter: brightness(1.12); }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud > * { position: absolute; }
+#hud button, #mini { pointer-events: auto; }
+
+#top { top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px 20px; padding: 8px 12px; background: linear-gradient(rgba(5, 5, 7, 0.85), transparent); }
+.stat { display: flex; align-items: baseline; gap: 7px; font-variant-numeric: tabular-nums; }
+.stat b { font-size: 21px; font-weight: 600; }
+.stat span, .stat small { color: var(--dim); font-size: 14px; }
+.ore { width: 13px; height: 13px; background: var(--ore); clip-path: polygon(50% 0, 100% 35%, 80% 100%, 20% 100%, 0 35%); align-self: center; }
+.grow { flex: 1; }
+
+#log { top: 62px; left: 12px; display: grid; gap: 4px; justify-items: start; }
+#log p { margin: 0; padding: 4px 10px; background: var(--plate); border-radius: 3px; animation: fade 6s forwards; pointer-events: auto; cursor: pointer; }
+#log p.bad { color: var(--bad); }
+@keyframes fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+#hint { top: 62px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--team); color: #08090b; font-weight: 600; border-radius: 3px; text-align: center; max-width: min(560px, 90vw); }
+#hint:empty { display: none; }
+
+#build { right: 12px; bottom: 12px; width: 232px; display: flex; flex-direction: column-reverse; gap: 8px; }
+#buildList { display: grid; gap: 4px; }
+#buildList button {
+  display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 0 8px; text-align: left; padding: 5px 9px 5px 5px;
+  background: var(--plate); min-height: 46px; position: relative; overflow: hidden;
+}
+#buildList button:hover { background: rgba(60, 54, 50, 0.92); }
+#buildList button.no { color: var(--dim); }
+#buildList button.no .cost { color: var(--bad); }
+#buildList svg { width: 34px; height: 34px; fill: var(--team); }
+#buildList b { font-weight: 600; line-height: 1.15; display: block; }
+#buildList .cost { color: var(--ore); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.15; }
+#buildList kbd { display: block; color: var(--dim); }
+#buildList small { font-size: 13px; color: var(--dim); }
+kbd { font: inherit; font-size: 13px; }
+#queue { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+#queue button { width: 42px; height: 42px; padding: 3px; position: relative; background: var(--plate); overflow: hidden; }
+#queue svg { width: 100%; height: 100%; fill: var(--ink); position: relative; }
+#queue i { position: absolute; inset: auto 0 0 0; background: var(--team); opacity: 0.55; }
+
+#bottom { left: 12px; bottom: 12px; display: flex; gap: 10px; align-items: flex-end; max-width: calc(100% - 268px); }
+#mini { width: 180px; height: 180px; flex: none; background: var(--plate); border: 1px solid var(--line); border-radius: 3px; cursor: crosshair; touch-action: none; }
+#sel { background: var(--plate); border-radius: 3px; padding: 10px 12px; display: grid; gap: 9px; pointer-events: auto; }
+#sel:has(#selInfo:empty) #selInfo { display: none; }
+#selInfo h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.2; }
+#selInfo p { margin: 2px 0 0; color: var(--dim); font-size: 14px; }
+#selInfo .bar { height: 5px; background: rgba(236, 230, 220, 0.15); margin-top: 7px; max-width: 260px; }
+#selInfo .bar i { display: block; height: 100%; background: var(--team); }
+.types { display: flex; flex-wrap: wrap; gap: 4px; }
+.types button { display: flex; align-items: center; gap: 5px; padding: 2px 9px 2px 4px; }
+.types svg { width: 24px; height: 24px; fill: var(--team); }
+#cmds { display: flex; flex-wrap: wrap; gap: 4px; }
+#cmds button { padding: 4px 10px; }
+#cmds kbd { opacity: 0.6; margin-left: 5px; }
+
+.sheet { position: fixed; inset: 0; display: grid; overflow: auto; padding: 16px; }
+#menu { place-items: center start; padding-left: max(16px, 6vw); background: linear-gradient(90deg, rgba(5, 5, 7, 0.88), rgba(5, 5, 7, 0.45) 55%, transparent); }
+#panel, #end { place-items: center; background: rgba(5, 5, 7, 0.6); }
+.card { width: min(560px, 100%); display: grid; gap: 16px; }
+.card.small { width: min(470px, 100%); background: #151313; border: 1px solid var(--line); border-radius: 4px; padding: 20px; gap: 11px; }
+h1 { font-size: clamp(38px, 7vw, 64px); line-height: 1; margin: 0; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.small h1 { font-size: 38px; }
+.card h2 { margin: 0; font-size: 26px; }
+.card h3 { margin: 8px 0 0; font-size: 17px; }
+.lead { margin: 0; font-size: 18px; color: #d3cbc0; }
+#factions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#factions button { text-align: left; padding: 12px 14px 14px; display: grid; gap: 3px; align-content: start; background: var(--plate); border-width: 2px; }
+#factions svg { height: 74px; width: 100%; fill: var(--c); }
+#factions b { font-size: 19px; }
+#factions span { color: var(--dim); font-size: 14px; line-height: 1.35; }
+#factions [aria-checked='true'] { border-color: var(--c); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.row.end { margin-top: 8px; }
+.seg, .mix { display: flex; gap: 4px; flex-wrap: wrap; }
+summary { cursor: pointer; padding: 4px 0; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 6px 0; font-size: 14px; }
+dt { font-weight: 600; }
+dd { margin: 0; color: var(--dim); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 500; }
+td:first-child, th:first-child { text-align: left; color: var(--dim); }
+
+@media (max-width: 900px) {
+  #mini { width: 120px; height: 120px; }
+  #build { width: 60px; }
+  #buildList button { grid-template-columns: 1fr; padding: 3px; justify-items: center; min-height: 52px; }
+  #buildList .name, #buildList kbd { display: none; }
+  #buildList svg { height: 26px; }
+  #buildList .cost { font-size: 13px; }
+  #queue { flex-direction: column-reverse; align-items: flex-end; flex-wrap: nowrap; max-height: 34vh; overflow: hidden; }
+  #queue button { flex: none; }
+  #bottom { max-width: calc(100% - 92px); }
+  #cmds kbd { display: none; }
+}
+@media (max-width: 560px) {
+  #bottom { flex-direction: column; align-items: flex-start; }
+  #mini { width: 96px; height: 96px; }
+  #top { gap: 4px 10px; padding: 6px 8px; }
+  #top button { padding: 4px 8px; }
+  .stat.clock, .stat span, .stat small { display: none; }
+  .stat b { font-size: 17px; }
+  #sel { padding: 8px; }
+}
+@media (max-height: 560px) {
+  #mini { width: 110px; height: 110px; }
+  #buildList button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { #log p { animation-timing-function: steps(1, end); } }

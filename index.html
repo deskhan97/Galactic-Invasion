@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" style="color-scheme:dark">
+<head>
+<meta charset="utf-8">
+<title>Galactic Invasion</title>
+<meta name="claude:search" content="Juego de estrategia en tiempo real en el espacio, en 3D completo. Eliges humanos o alienígenas, extraes mineral de asteroides, construyes una flota y destruyes la nave nodriza rival controlada por la IA. Escena espacial oscura con nebulosa, planeta y naves. RTS espacial, space RTS, fleet strategy.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="overlay"></canvas>
+
+<div id="hud" hidden>
+  <header id="top">
+    <div class="stat" title="Mineral"><i class="ore"></i><b id="res">0</b><small id="rate"></small></div>
+    <div class="stat" title="Capacidad de flota"><span>Flota</span><b id="pop">0/60</b></div>
+    <div class="stat clock"><b id="clock">0:00</b></div>
+    <div class="grow"></div>
+    <button id="bTac" title="Vista táctica (Espacio)">Táctica</button>
+    <button id="bPause" title="Pausa (P)">Pausa</button>
+    <button id="bMenu" title="Opciones y pruebas (Esc)">Menú</button>
+  </header>
+
+  <div id="log" aria-live="polite"></div>
+  <div id="hint"></div>
+
+  <aside id="build">
+    <div id="buildList"></div>
+    <div id="queue"></div>
+  </aside>
+
+  <footer id="bottom">
+    <canvas id="mini" width="180" height="180" title="Clic: mover la cámara"></canvas>
+    <section id="sel">
+      <div id="selInfo"></div>
+      <div id="cmds"></div>
+    </section>
+  </footer>
+</div>
+
+<div id="menu" class="sheet">
+  <div class="card">
+    <h1>Galactic Invasion</h1>
+    <p class="lead">Extrae mineral, construye tu flota y destruye la nave nodriza enemiga.</p>
+    <div id="factions" role="radiogroup" aria-label="Facción"></div>
+    <div class="row"><span>Rival</span><div id="levels" class="seg" role="radiogroup" aria-label="Dificultad"></div></div>
+    <button id="start" class="primary">Empezar en Sector Cero</button>
+    <details id="help"><summary>Controles</summary><div id="keys"></div></details>
+  </div>
+</div>
+
+<div id="panel" class="sheet" hidden>
+  <div class="card small">
+    <h2>Menú</h2>
+    <div class="row"><span>Velocidad</span><div id="speeds" class="seg"></div></div>
+    <div class="row"><span>Sonido</span><button id="tMute"></button></div>
+    <div class="row"><span>Efecto de brillo</span><button id="tBloom"></button></div>
+    <h3>Pruebas</h3>
+    <div class="row"><span>Niebla de guerra</span><button id="tFog"></button></div>
+    <div class="row"><span>IA rival</span><button id="tAI"></button></div>
+    <div class="row"><span>Mineral</span><button id="tRes">Añadir 1000</button></div>
+    <div class="row"><span>Crear nave</span><div class="mix"><select id="spawnF" aria-label="Facción"></select><select id="spawnT" aria-label="Tipo"></select><button id="tSpawn">Crear</button></div></div>
+    <details><summary>Controles</summary><div id="keys2"></div></details>
+    <div class="row end"><button id="bQuit">Abandonar partida</button><button id="bClose" class="primary">Continuar</button></div>
+  </div>
+</div>
+
+<div id="end" class="sheet" hidden>
+  <div class="card small">
+    <h1 id="endTitle"></h1>
+    <p id="endText" class="lead"></p>
+    <table id="endStats"></table>
+    <button id="again" class="primary">Volver al inicio</button>
+  </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
