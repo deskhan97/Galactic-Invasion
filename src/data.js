@@ -41,30 +41,30 @@ export const SHIPS = {
       ],
     },
     collector: {
-      name: 'Recolector', size: 'M', hp: 462, speed: 42, turn: 1.6, radius: 9, pop: 1,
+      name: 'Recolector', size: 'M', hp: 485, speed: 42, turn: 1.6, radius: 9, pop: 1,
       cost: 250, time: 8, cargo: 120, mineRate: 20, weapons: [],
       desc: 'Extrae mineral de los asteroides.',
     },
     fighter: {
-      name: 'Interceptor', size: 'S', hp: 121, speed: 100, turn: 2.8, radius: 4, pop: 1,
+      name: 'Interceptor', size: 'S', hp: 127, speed: 100, turn: 2.8, radius: 4, pop: 1,
       cost: 90, time: 4,
       weapons: [{ kind: 'bolt', range: 120, dmg: 7, cd: 0.3, speed: 380, mult: mult(1, 1, 0.7, 0.5) }],
       desc: 'Caza ligero. Rápido y barato.',
     },
     corvette: {
-      name: 'Corbeta', size: 'M', hp: 484, speed: 60, turn: 1.8, radius: 8, pop: 2,
+      name: 'Corbeta', size: 'M', hp: 508, speed: 60, turn: 1.8, radius: 8, pop: 2,
       cost: 220, time: 8,
       weapons: [{ kind: 'bolt', range: 190, dmg: 16, cd: 0.5, speed: 420, mult: mult(1.5, 1, 0.6, 0.5) }],
       desc: 'Anticazas. Eficaz contra naves pequeñas.',
     },
     frigate: {
-      name: 'Fragata de Asalto', size: 'L', hp: 1760, speed: 30, turn: 0.7, radius: 18, pop: 4,
+      name: 'Fragata de Asalto', size: 'L', hp: 1850, speed: 30, turn: 0.7, radius: 18, pop: 4,
       cost: 600, time: 16,
       weapons: [{ kind: 'heavy', range: 310, dmg: 75, cd: 1.5, speed: 300, mult: mult(0.25, 0.7, 1, 1.2) }],
       desc: 'Nave de línea. Cañones pesados contra naves grandes.',
     },
     destroyer: {
-      name: 'Destructor', size: 'XL', hp: 4620, speed: 20, turn: 0.4, radius: 32, pop: 8,
+      name: 'Destructor', size: 'XL', hp: 4850, speed: 20, turn: 0.4, radius: 32, pop: 8,
       cost: 1400, time: 30,
       weapons: [
         { kind: 'beam', range: 390, dmg: 210, cd: 2.6, mult: mult(0.1, 0.5, 1, 1.3) },
@@ -138,4 +138,38 @@ export const MAP = {
     [350, 120, -1150, 140, 5, 1],
   ],
   start: ['collector', 'collector', 'collector', 'fighter', 'fighter', 'fighter', 'fighter', 'corvette'],
+};
+
+// ---------- Investigación ----------
+// Cada línea avanza nivel a nivel. `req`: nivel de astillero necesario. `unlock`: nave que desbloquea.
+// `mods` se acumula por nivel y afecta a toda la flota salvo a la nave nodriza.
+const lvl = (name, cost, time, req = 0, unlock = null) => ({ name, cost, time, req, unlock });
+const techs = (n, special) => ({
+  shipyard: {
+    name: n.shipyard,
+    levels: [lvl(n.yard[0], 350, 22, 0, 'frigate'), lvl(n.yard[1], 900, 45, 0, 'destroyer')],
+  },
+  weapons: {
+    name: n.weapons, effect: 'Daño +10 %', mods: { dmg: 0.1 },
+    levels: [lvl('', 400, 30), lvl('', 700, 40, 1), lvl('', 1100, 50, 2)],
+  },
+  armor: {
+    name: n.armor, effect: 'Casco +10 %', mods: { hp: 0.1 },
+    levels: [lvl('', 400, 30), lvl('', 700, 40, 1), lvl('', 1100, 50, 2)],
+  },
+  engines: { name: n.engines, effect: 'Velocidad +12 %', mods: { speed: 0.12 }, levels: [lvl('', 300, 25), lvl('', 550, 35, 1)] },
+  mining: { name: n.mining, effect: 'Extracción y carga +20 %', mods: { mine: 0.2 }, levels: [lvl('', 350, 25), lvl('', 650, 35, 1)] },
+  special,
+});
+
+export const TECH_ORDER = ['shipyard', 'weapons', 'armor', 'engines', 'mining', 'special'];
+export const TECHS = {
+  human: techs(
+    { shipyard: 'Astillero', yard: ['Astillero pesado', 'Astillero capital'], weapons: 'Munición de tungsteno', armor: 'Blindaje compuesto', engines: 'Motores de fusión', mining: 'Taladros láser' },
+    { name: 'Telemetría de largo alcance', effect: 'Alcance de armas +12 %', mods: { range: 0.12 }, levels: [lvl('', 800, 40, 1)] },
+  ),
+  alien: techs(
+    { shipyard: 'Cámara de gestación', yard: ['Gestación mayor', 'Gestación colosal'], weapons: 'Plasma volátil', armor: 'Quitina densa', engines: 'Propulsión bioeléctrica', mining: 'Enzimas voraces' },
+    { name: 'Metabolismo acelerado', effect: 'Regeneración x2', mods: { regen: 1 }, levels: [lvl('', 800, 40, 1)] },
+  ),
 };

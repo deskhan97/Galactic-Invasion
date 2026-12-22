@@ -433,7 +433,7 @@ canvas.addEventListener('wheel', (e) => {
 addEventListener('keydown', (e) => {
   if (!game.running || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') { if (game.mode) setMode(null); else ui.togglePanel(); return; }
+  if (k === 'escape') { if (game.mode) setMode(null); else if (!ui.panelOpen() && ui.techOpen()) ui.toggleTech(); else ui.togglePanel(); return; }
   if (ui.panelOpen()) return;
   if (/^[1-9]$/.test(e.key) || /^Digit[1-9]$/.test(e.code)) {
     const n = e.code.slice(-1);
@@ -460,6 +460,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'h') command('stop');
   else if (k === 't') command('formation');
   else if (k === 'r') command('rally');
+  else if (k === 'i') ui.toggleTech();
   else if (k === 'e') selectArmy();
   else if (k === 'p') ui.togglePause();
   else if (k === 'n') { const m = game.sim.teams[game.player].mother; if (!m.dead) { select([m]); focusOn(m.pos, 460); } }
@@ -513,6 +514,7 @@ function handleEvents() {
       if (game.running && s.faction === player && s.def.pop >= 4) ui.log(`Hemos perdido: ${s.def.name}`, true, s.pos);
     } else if (!game.running) continue;
     else if (e.t === 'built' && e.ship.faction === player) { ui.log(`${e.ship.def.name} listo`, false, e.ship.pos); play('built'); }
+    else if (e.t === 'tech') { if (e.faction === player) ui.techDone(e); }
     else if (e.t === 'alert' && e.ship.faction === player && (e.ship.mother || e.ship.type === 'collector')) ui.alert(e.ship);
     else if (e.t === 'win') {
       game.ended = true;

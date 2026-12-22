@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Galactic Invasion</title>
-<meta name="claude:search" content="Juego de estrategia en tiempo real en el espacio, en 3D completo. Eliges humanos o alienígenas, extraes mineral de asteroides, construyes una flota y destruyes la nave nodriza rival controlada por la IA. Escena espacial oscura con nebulosa, planeta y naves. RTS espacial, space RTS, fleet strategy.">
+<meta name="claude:search" content="Juego de estrategia en tiempo real en el espacio, en 3D completo. Eliges humanos o alienígenas, extraes mineral de asteroides, construyes una flota, investigas mejoras y destruyes la nave nodriza rival controlada por la IA. Escena espacial oscura con nebulosa, planeta y naves. RTS espacial, space RTS, fleet strategy.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/src/style.css">
@@ -18,11 +18,13 @@
     <div class="stat" title="Capacidad de flota"><span>Flota</span><b id="pop">0/60</b></div>
     <div class="stat clock"><b id="clock">0:00</b></div>
     <div class="grow"></div>
+    <button id="bTech" title="Investigación (I)">Investigar</button>
     <button id="bTac" title="Vista táctica (Espacio)">Táctica</button>
     <button id="bPause" title="Pausa (P)">Pausa</button>
     <button id="bMenu" title="Opciones y pruebas (Esc)">Menú</button>
   </header>
 
+  <aside id="tech" hidden aria-label="Investigación"></aside>
   <div id="log" aria-live="polite"></div>
   <div id="hint"></div>
 
@@ -61,6 +63,7 @@
     <div class="row"><span>Niebla de guerra</span><button id="tFog"></button></div>
     <div class="row"><span>IA rival</span><button id="tAI"></button></div>
     <div class="row"><span>Mineral</span><button id="tRes">Añadir 1000</button></div>
+    <div class="row"><span>Investigación</span><button id="tTech">Completar toda la mía</button></div>
     <div class="row"><span>Crear nave</span><div class="mix"><select id="spawnF" aria-label="Facción"></select><select id="spawnT" aria-label="Tipo"></select><button id="tSpawn">Crear</button></div></div>
     <details><summary>Controles</summary><div id="keys2"></div></details>
     <div class="row end"><button id="bQuit">Abandonar partida</button><button id="bClose" class="primary">Continuar</button></div>

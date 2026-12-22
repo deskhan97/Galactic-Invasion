@@ -2,10 +2,13 @@
 // Solo conoce la posición de lo que ven sus sensores (y dónde está la base enemiga).
 
 export const LEVELS = {
-  easy: { name: 'Fácil', income: 0.7, collectors: 4, wave: 9, grow: 3, think: 2.5 },
-  normal: { name: 'Normal', income: 1, collectors: 6, wave: 12, grow: 5, think: 1.2 },
-  hard: { name: 'Difícil', income: 1.3, collectors: 8, wave: 15, grow: 8, think: 0.6 },
+  easy: { name: 'Fácil', income: 0.7, collectors: 4, wave: 9, grow: 3, think: 2.5, tech: 12 },
+  normal: { name: 'Normal', income: 1, collectors: 6, wave: 12, grow: 5, think: 1.2, tech: 7 },
+  hard: { name: 'Difícil', income: 1.3, collectors: 8, wave: 15, grow: 8, think: 0.6, tech: 5 },
 };
+
+// Orden de investigación. `tech` en LEVELS: flota mínima antes de invertir (sube con cada mejora).
+const PLAN = ['shipyard', 'mining', 'weapons', 'armor', 'shipyard', 'special', 'weapons', 'armor', 'mining', 'engines', 'weapons', 'armor', 'engines'];
 
 export class AI {
   constructor(sim, faction, level = 'normal') {
@@ -42,6 +45,7 @@ export class AI {
 
   production(army, collectors) {
     const { sim, team, f } = this;
+    if (this.research(army)) return; // ahorrando para una mejora
     if (team.queue.length >= 2) return;
     const queued = team.queue.filter((t) => t === 'collector').length;
     if (collectors.length + queued < this.L.collectors && (army.length >= 4 || collectors.length < 3)) {
@@ -52,12 +56,11 @@ export class AI {
     const seen = { S: 0, M: 0, L: 0, XL: 0 };
     for (const e of sim.ships) if (e.faction === this.enemy && e.seen[f] && !e.mother) seen[e.def.size]++;
     // Peso deseado de cada tipo; crece hacia naves grandes con el tiempo y responde a lo que ve.
-    const t = sim.time;
     const want = {
       fighter: 6 + seen.L * 0.5,
       corvette: 3 + seen.S * 0.5,
-      frigate: t > 100 ? 3 + seen.L + seen.XL * 1.5 : 0,
-      destroyer: t > 330 ? 1.6 + seen.XL : 0,
+      frigate: sim.unlocked(f, 'frigate') ? 3 + seen.L + seen.XL * 1.5 : 0,
+      destroyer: sim.unlocked(f, 'destroyer') ? 1.6 + seen.XL : 0,
     };
     let best = null, bs = Infinity;
     for (const k in want) {
@@ -69,6 +72,16 @@ export class AI {
     if (best && sim.build(f, best) === 'flota') {
       for (const k of ['frigate', 'corvette', 'fighter']) if (!sim.build(f, k)) break;
     }
+  }
+
+  research(army) {
+    const { sim, team, f } = this;
+    if (team.research || this.defending) return false;
+    const id = PLAN[team.techs];
+    if (!id) return false;
+    const pop = army.reduce((n, s) => n + s.def.pop, 0);
+    if (pop < Math.min(30, this.L.tech + team.techs * 3)) return false;
+    return sim.startResearch(f, id) === 'mineral';
   }
 
   war(army, mine) {

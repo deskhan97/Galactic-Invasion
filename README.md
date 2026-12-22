@@ -14,12 +14,12 @@ npm run build    # versión final en dist/
 
 | Archivo | Contenido |
 | --- | --- |
-| `src/data.js` | Estadísticas de naves, facciones y mapa. Aquí se ajusta el equilibrio |
-| `src/sim.js` | Simulación: vuelo, combate, minería, construcción, visión. No depende del navegador |
+| `src/data.js` | Estadísticas de naves, facciones, mapa e investigación. Aquí se ajusta el equilibrio |
+| `src/sim.js` | Simulación: vuelo, combate, minería, construcción, investigación, visión. No depende del navegador |
 | `src/ai.js` | IA rival y niveles de dificultad |
 | `src/ships.js` | Modelos 3D procedurales |
 | `src/space.js`, `src/fx.js`, `src/audio.js` | Escenario, efectos y sonido sintetizado |
 | `src/main.js`, `src/ui.js` | Cámara, controles, renderizado e interfaz |
 
 Los controles aparecen en el menú del juego. El menú de partida (Esc) incluye un panel de pruebas:
-velocidad, niebla de guerra, IA, mineral gratis y creación de naves.
+velocidad, niebla de guerra, IA, mineral gratis, investigación completa y creación de naves.

@@ -43,7 +43,27 @@ button.primary:hover { filter: brightness(1.12); }
 #log p.bad { color: var(--bad); }
 @keyframes fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
-#hint { top: 62px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--team); color: #08090b; font-weight: 600; border-radius: 3px; text-align: center; max-width: min(560px, 90vw); }
+#tech { top: 62px; left: 12px; width: 372px; max-width: calc(100% - 24px); max-height: calc(100% - 76px); overflow-y: auto; z-index: 2; display: grid; gap: 4px; padding: 10px; background: #151313; border: 1px solid var(--line); border-radius: 4px; pointer-events: auto; }
+#tech header { display: flex; justify-content: space-between; align-items: center; }
+#tech h2 { margin: 0; font-size: 20px; }
+#tech > button { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto 62px; gap: 10px; align-items: center; text-align: left; padding: 6px 10px; min-height: 50px; }
+#tech > button > span { position: relative; z-index: 1; }
+#tech b { display: block; font-weight: 600; line-height: 1.2; }
+#tech small { display: block; font-size: 13px; color: var(--dim); line-height: 1.25; }
+#tech .cost { text-align: right; color: var(--ore); line-height: 1.15; font-variant-numeric: tabular-nums; }
+#tech .poor .cost { color: var(--bad); }
+#tech .wait b, #tech .wait .cost { color: var(--dim); }
+#tech .done { cursor: default; background: none; }
+#tech .done .cost { color: var(--team); font-size: 14px; }
+#tech .now { border-color: var(--team); }
+#tech .now .cost { color: var(--ink); font-size: 14px; }
+#tech em { position: absolute; inset: 0 auto 0 0; background: var(--team); opacity: 0.25; }
+.pips { display: flex; gap: 3px; }
+.pips i { width: 8px; height: 14px; border: 1px solid var(--dim); border-radius: 1px; }
+.pips .full { background: var(--team); border-color: var(--team); }
+.pips .now { border-color: var(--team); }
+#hud.tech #log { left: 396px; }
+#hint { z-index: 3; top: 62px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--team); color: #08090b; font-weight: 600; border-radius: 3px; text-align: center; max-width: min(560px, 90vw); }
 #hint:empty { display: none; }
 
 #build { right: 12px; bottom: 12px; width: 232px; display: flex; flex-direction: column-reverse; gap: 8px; }
@@ -55,6 +75,7 @@ button.primary:hover { filter: brightness(1.12); }
 #buildList button:hover { background: rgba(60, 54, 50, 0.92); }
 #buildList button.no { color: var(--dim); }
 #buildList button.no .cost { color: var(--bad); }
+#buildList button.lock svg { opacity: 0.35; }
 #buildList svg { width: 34px; height: 34px; fill: var(--team); }
 #buildList b { font-weight: 600; line-height: 1.15; display: block; }
 #buildList .cost { color: var(--ore); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.15; }
@@ -120,11 +141,18 @@ td:first-child, th:first-child { text-align: left; color: var(--dim); }
   #bottom { max-width: calc(100% - 92px); }
   #cmds kbd { display: none; }
 }
+@media (max-width: 760px) {
+  #hud.tech #log { display: none; }
+  #top { gap: 6px 10px; }
+}
 @media (max-width: 560px) {
   #bottom { flex-direction: column; align-items: flex-start; }
   #mini { width: 96px; height: 96px; }
   #top { gap: 4px 10px; padding: 6px 8px; }
+  #top { flex-wrap: wrap; }
   #top button { padding: 4px 8px; }
+  #log, #hint { top: 96px; }
+  #tech { top: 92px; max-height: calc(100% - 104px); }
   .stat.clock, .stat span, .stat small { display: none; }
   .stat b { font-size: 17px; }
   #sel { padding: 8px; }

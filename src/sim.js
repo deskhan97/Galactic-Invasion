@@ -1,6 +1,6 @@
 // Simulación pura del juego: sin DOM ni renderizado, así puede ejecutarse en Node para pruebas.
 import { Vector3 as V3, Quaternion, Matrix4 } from 'three';
-import { SHIPS, MAP, POP_CAP, START_RES, MAX_QUEUE } from './data.js';
+import { SHIPS, MAP, POP_CAP, START_RES, MAX_QUEUE, TECHS } from './data.js';
 import { AI } from './ai.js';
 
 const UP = new V3(0, 1, 0);
@@ -71,6 +71,8 @@ export class Sim {
       this.teams[f] = {
         faction: f, res: START_RES, mined: 0, income: 1, queue: [], progress: 0,
         rally: null, mother: null, kills: 0, lost: 0, built: 0,
+        // Copia propia de las estadísticas: la investigación la modifica y afecta a las naves ya construidas.
+        defs: structuredClone(SHIPS[f]), tech: {}, research: null, techs: 0,
       };
     }
     this.genMap();
@@ -111,7 +113,7 @@ export class Sim {
   }
 
   spawn(faction, type, pos, face) {
-    const def = SHIPS[faction][type];
+    const def = this.teams[faction].defs[type];
     const s = {
       id: this.nextId++, faction, type, def, radius: def.radius, mother: type === 'mothership',
       pos: pos.clone(), vel: new V3(), quat: new Quaternion(), fwd: face.clone().normalize(), bank: 0,
@@ -226,6 +228,7 @@ export class Sim {
   build(f, type) {
     const t = this.teams[f], d = SHIPS[f][type];
     if (!d?.cost || t.mother.dead) return 'no';
+    if (!this.unlocked(f, type)) return 'tech';
     if (t.queue.length >= MAX_QUEUE) return 'cola';
     if (t.res < d.cost) return 'mineral';
     if (this.pop(f) + d.pop > POP_CAP) return 'flota';
@@ -242,12 +245,83 @@ export class Sim {
     if (i === 0) t.progress = 0;
   }
 
+  // ---------- Investigación ----------
+  techLevel(f, id) { return this.teams[f].tech[id] || 0; }
+
+  nextTech(f, id) { return TECHS[f][id].levels[this.techLevel(f, id)] || null; }
+
+  unlocked(f, type) {
+    const i = TECHS[f].shipyard.levels.findIndex((l) => l.unlock === type);
+    return i < 0 || this.techLevel(f, 'shipyard') > i;
+  }
+
+  // Devuelve null si empieza, o el motivo por el que no puede.
+  startResearch(f, id) {
+    const t = this.teams[f], n = this.nextTech(f, id);
+    if (!n || t.mother.dead) return 'no';
+    if (t.research) return 'ocupado';
+    if (this.techLevel(f, 'shipyard') < n.req) return 'req';
+    if (t.res < n.cost) return 'mineral';
+    t.res -= n.cost;
+    t.research = { id, progress: 0, cost: n.cost, time: n.time };
+    return null;
+  }
+
+  cancelResearch(f) {
+    const t = this.teams[f];
+    if (!t.research) return;
+    t.res += t.research.cost;
+    t.research = null;
+  }
+
+  updateResearch(t, dt) {
+    const r = t.research;
+    if (!r) return;
+    if (t.mother.dead) { t.research = null; return; }
+    r.progress += dt / r.time;
+    if (r.progress < 1) return;
+    t.research = null;
+    this.completeTech(t.faction, r.id);
+  }
+
+  completeTech(f, id) {
+    const t = this.teams[f];
+    const done = this.nextTech(f, id);
+    if (!done) return;
+    t.tech[id] = this.techLevel(f, id) + 1;
+    t.techs++;
+    this.applyTech(t);
+    this.events.push({ t: 'tech', faction: f, id, level: t.tech[id] });
+  }
+
+  applyTech(t) {
+    const m = { dmg: 1, hp: 1, speed: 1, mine: 1, range: 1, regen: 1 };
+    for (const id in t.tech) for (const k in TECHS[t.faction][id].mods) m[k] += TECHS[t.faction][id].mods[k] * t.tech[id];
+    for (const type in t.defs) {
+      if (type === 'mothership') continue;
+      const d = t.defs[type], b = SHIPS[t.faction][type];
+      d.hp = Math.round(b.hp * m.hp);
+      d.speed = b.speed * m.speed;
+      if (b.regen) d.regen = b.regen * m.regen;
+      if (b.cargo) { d.cargo = Math.round(b.cargo * m.mine); d.mineRate = b.mineRate * m.mine; }
+      b.weapons.forEach((w, i) => { d.weapons[i].dmg = w.dmg * m.dmg; d.weapons[i].range = w.range * m.range; });
+    }
+    for (const s of this.ships) {
+      if (s.faction !== t.faction || s.dead || s.maxHp === s.def.hp) continue;
+      s.hp *= s.def.hp / s.maxHp;
+      s.maxHp = s.def.hp;
+    }
+  }
+
   // ---------- Bucle ----------
   step(dt) {
     if (this.winner) dt *= 0.35; // cámara lenta al terminar
     this.time += dt;
     if (!this.winner) for (const ai of this.ais) ai.update(dt);
-    for (const f in this.teams) this.updateProduction(this.teams[f], dt);
+    for (const f in this.teams) {
+      this.updateProduction(this.teams[f], dt);
+      this.updateResearch(this.teams[f], dt);
+    }
     for (const s of this.ships) if (!s.dead) this.updateShip(s, dt);
     this.separate();
     this.updateShots(dt);

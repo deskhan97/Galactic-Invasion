@@ -1,6 +1,6 @@
 // Interfaz: menú, barra superior, construcción, panel de selección, minimapa y panel de pruebas.
 import { Vector3 } from 'three';
-import { FACTIONS, SHIPS, MAP, BUILD_ORDER, BUILD_KEYS, POP_CAP } from './data.js';
+import { FACTIONS, SHIPS, MAP, BUILD_ORDER, BUILD_KEYS, POP_CAP, TECHS, TECH_ORDER } from './data.js';
 import { LEVELS } from './ai.js';
 import { audio, setMuted, startAudio, play } from './audio.js';
 
@@ -35,6 +35,7 @@ const KEYS = [
   ['Q', 'Avanzar atacando'],
   ['G / H / T', 'Escoltar / detener / cambiar formación'],
   ['Z X C V B', 'Construir naves'],
+  ['I', 'Investigación y mejoras'],
   ['R', 'Punto de reunión de las naves nuevas'],
   ['E / N', 'Seleccionar toda la flota de combate / la nodriza'],
   ['F', 'Centrar y seguir la selección'],
@@ -45,7 +46,7 @@ const KEYS = [
 ];
 
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const REASON = { mineral: 'Falta mineral', cola: 'La cola de construcción está llena', flota: 'Has alcanzado el límite de flota' };
+const REASON = { mineral: 'Falta mineral', cola: 'La cola de construcción está llena', flota: 'Has alcanzado el límite de flota', ocupado: 'Ya hay una investigación en curso' };
 
 export class UI {
   constructor(api) {
@@ -73,6 +74,23 @@ export class UI {
     this.menu();
 
     $('bTac').onclick = () => api.toggleTactical();
+    $('bTech').onclick = () => this.toggleTech();
+    $('tech').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.x === 'close') this.toggleTech();
+      else if (b.dataset.x === 'cancel') { this.g.sim.cancelResearch(this.g.player); this.dirty = true; }
+      else if (b.dataset.r) this.research(b.dataset.r);
+      b.blur();
+    };
+    $('tTech').onclick = () => {
+      const { sim, player } = this.g;
+      sim.cancelResearch(player);
+      for (const id of TECH_ORDER) while (sim.nextTech(player, id)) sim.completeTech(player, id);
+      sim.events = sim.events.filter((e) => e.t !== 'tech');
+      this.log('Investigación completa');
+      this.dirty = true;
+    };
     $('bPause').onclick = () => this.togglePause();
     $('bMenu').onclick = () => this.togglePanel();
     $('bClose').onclick = () => this.togglePanel();
@@ -135,7 +153,9 @@ export class UI {
 
   reset() {
     const f = this.g.player;
-    this.sig = this.qsig = '';
+    this.sig = this.qsig = this.tsig = '';
+    $('tech').hidden = true;
+    $('hud').classList.remove('tech');
     this.dirty = true;
     this.lastMined = 0;
     this.rate = 0;
@@ -151,8 +171,66 @@ export class UI {
 
   build(type) {
     const why = this.g.sim.build(this.g.player, type);
+    if (why === 'tech') {
+      this.log(`${SHIPS[this.g.player][type].name}: requiere ${this.needs(type)}`, true);
+      if (!this.techOpen()) this.toggleTech();
+    }
     if (why) { if (REASON[why]) this.log(REASON[why], true); play('error'); } else play('select');
     this.dirty = true;
+  }
+
+  needs(type) { return TECHS[this.g.player].shipyard.levels.find((l) => l.unlock === type)?.name; }
+
+  // ---------- Investigación ----------
+  techOpen() { return !$('tech').hidden; }
+  toggleTech() {
+    $('tech').hidden = !$('tech').hidden;
+    $('hud').classList.toggle('tech', this.techOpen());
+    this.tsig = '';
+    this.dirty = true;
+  }
+
+  research(id) {
+    const { sim, player } = this.g;
+    const why = sim.startResearch(player, id);
+    if (why) {
+      if (why === 'req') this.log(`Requiere ${TECHS[player].shipyard.levels[sim.nextTech(player, id).req - 1].name}`, true);
+      else if (REASON[why]) this.log(REASON[why], true);
+      play('error');
+    } else play('select');
+    this.dirty = true;
+  }
+
+  techDone({ id, level }) {
+    const T = TECHS[this.g.player][id], l = T.levels[level - 1];
+    this.log(l.unlock ? `${l.name}: ya puedes construir ${SHIPS[this.g.player][l.unlock].name}` : `${T.name} ${T.levels.length > 1 ? level : ''} completado`);
+    play('built');
+    this.dirty = true;
+  }
+
+  tech() {
+    const { sim, player } = this.g, team = sim.teams[player], r = team.research;
+    $('bTech').textContent = r ? `Investigando ${Math.floor(r.progress * 100)} %` : 'Investigar';
+    $('bTech').classList.toggle('on', this.techOpen());
+    if (!this.techOpen()) return;
+    const rows = TECH_ORDER.map((id) => {
+      const T = TECHS[player][id], n = sim.nextTech(player, id), at = sim.techLevel(player, id);
+      const req = n && sim.techLevel(player, 'shipyard') < n.req ? TECHS[player].shipyard.levels[n.req - 1].name : '';
+      return { id, T, n, at, req, now: r?.id === id, poor: n && team.res < n.cost };
+    });
+    const sig = JSON.stringify([rows.map((x) => [x.at, x.req, x.now, x.poor]), !!r]);
+    if (sig !== this.tsig) {
+      this.tsig = sig;
+      $('tech').innerHTML = `<header><h2>Investigación</h2><button data-x="close" aria-label="Cerrar">Cerrar</button></header>` + rows.map(({ id, T, n, at, req, now, poor }) => {
+        const pips = T.levels.map((_, i) => `<i class="${i < at ? 'full' : now && i === at ? 'now' : ''}"></i>`).join('');
+        const effect = n?.unlock ? `Desbloquea ${SHIPS[player][n.unlock].name}` : T.effect ? T.effect + (T.levels.length > 1 ? ' por nivel' : '') : 'Todas las naves desbloqueadas';
+        const state = now ? 'Cancelar' : n ? `${n.cost}<small>${n.time} s</small>` : 'Completo';
+        return `<button ${now ? 'data-x="cancel"' : `data-r="${id}"`} class="${now ? 'now' : !n ? 'done' : req || r ? 'wait' : poor ? 'poor' : ''}" ${n ? '' : 'disabled'}>
+          <span><b>${n?.name || T.name}</b><small>${req ? `Requiere ${req}` : effect}</small></span><span class="pips" aria-label="Nivel ${at} de ${T.levels.length}">${pips}</span><span class="cost">${state}</span>${now ? '<em></em>' : ''}</button>`;
+      }).join('');
+    }
+    const bar = $('tech').querySelector('em');
+    if (bar && r) bar.style.width = `${r.progress * 100}%`;
   }
 
   log(text, bad = false, pos = null) {
@@ -206,7 +284,7 @@ export class UI {
     $('endTitle').textContent = win ? 'Victoria' : 'Derrota';
     $('endText').textContent = win ? 'La nave nodriza enemiga ha sido destruida.' : 'Hemos perdido nuestra nave nodriza.';
     $('endStats').innerHTML = `<tr><th>${fmt(sim.time)}</th><th>Tú</th><th>Rival</th></tr>` +
-      [['Naves construidas', 'built'], ['Naves destruidas', 'kills'], ['Naves perdidas', 'lost'], ['Mineral extraído', 'mined']].map(([l, k]) => `<tr><td>${l}</td><td>${Math.round(me[k])}</td><td>${Math.round(en[k])}</td></tr>`).join('');
+      [['Naves construidas', 'built'], ['Naves destruidas', 'kills'], ['Naves perdidas', 'lost'], ['Mejoras investigadas', 'techs'], ['Mineral extraído', 'mined']].map(([l, k]) => `<tr><td>${l}</td><td>${Math.round(me[k])}</td><td>${Math.round(en[k])}</td></tr>`).join('');
     $('end').hidden = false;
   }
 
@@ -232,7 +310,12 @@ export class UI {
 
     for (const b of $('buildList').children) {
       const d = SHIPS[player][b.dataset.t];
-      b.classList.toggle('no', team.res < d.cost || pop + d.pop > POP_CAP);
+      const lock = !sim.unlocked(player, b.dataset.t);
+      if (b.classList.toggle('lock', lock) !== b.lock) {
+        b.lock = lock;
+        b.querySelector('small').textContent = lock ? `Requiere ${this.needs(b.dataset.t)}` : `${d.time} s · flota ${d.pop}`;
+      }
+      b.classList.toggle('no', lock || team.res < d.cost || pop + d.pop > POP_CAP);
     }
     const qs = team.queue.join();
     if (qs !== this.qsig) {
@@ -242,6 +325,7 @@ export class UI {
     const bar = $('queue').firstChild?.firstChild;
     if (bar) bar.style.height = `${team.progress * 100}%`;
 
+    this.tech();
     this.selection();
     this.minimap();
   }
