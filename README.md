@@ -17,7 +17,8 @@ npm run build    # versión final en dist/
 | `src/data.js` | Estadísticas de naves, facciones y mapa. Aquí se ajusta el equilibrio |
 | `src/sim.js` | Simulación: vuelo, combate, minería, construcción, visión. No depende del navegador |
 | `src/ai.js` | IA rival y niveles de dificultad |
-| `src/ships.js` | Modelos 3D procedurales |
+| `src/ships.js` | Modelos 3D procedurales: naves humanas, materiales y sombreado |
+| `src/xyr.js` | Criaturas del Enjambre Xyr |
 | `src/space.js`, `src/fx.js`, `src/audio.js` | Escenario, efectos y sonido sintetizado |
 | `src/main.js`, `src/ui.js` | Cámara, controles, renderizado e interfaz |
 

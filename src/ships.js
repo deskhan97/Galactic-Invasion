@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHIPS } from './data.js';
+import { XYR } from './xyr.js';
 
 const G = {
   box: new THREE.BoxGeometry(1, 1, 1),
@@ -10,10 +11,11 @@ const G = {
   cone: new THREE.ConeGeometry(0.5, 1, 14).rotateX(Math.PI / 2), // punta hacia +Z
   cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 14).rotateX(Math.PI / 2), // eje Z
   torus: new THREE.TorusGeometry(0.5, 0.045, 8, 40), // eje Z
-  ico: new THREE.IcosahedronGeometry(0.5, 1),
 };
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.5, flatShading: true, ...o });
+// Tejido Xyr: suave, con degradado por vértice y su propio sombreado en DETAIL.
+const skin = (kind, color, o) => Object.assign(std(color, { flatShading: false, vertexColors: true, ...o }), { userData: { kind } });
 const glow = (color, k = 1.6) => {
   const m = new THREE.MeshBasicMaterial({ color, toneMapped: false });
   m.color.multiplyScalar(k);
@@ -29,11 +31,12 @@ const MATS = {
     light: glow(0xffe2a0, 1.2),
   },
   alien: {
-    hull: std(0x5a2f72, { metalness: 0.25, roughness: 0.65 }),
-    dark: std(0x231030, { metalness: 0.3, roughness: 0.7 }),
-    accent: std(0x8d3fb0, { metalness: 0.2, roughness: 0.5 }),
+    shell: skin('shell', 0xffffff, { metalness: 0.45, roughness: 0.36 }),
+    claw: skin('claw', 0xffffff, { metalness: 0.15, roughness: 0.42 }),
+    web: skin('web', 0xffffff, { metalness: 0.05, roughness: 0.6 }),
+    flesh: skin('flesh', 0x5c1f5e, { metalness: 0.05, roughness: 0.45 }),
+    sac: skin('sac', 0x24440f, { metalness: 0, roughness: 0.25 }),
     glow: glow(0x9dff4d),
-    light: glow(0xd8ff7a, 1.3),
   },
 };
 
@@ -141,94 +144,10 @@ const H = {
   },
 };
 
-function spikes(g, mat, n, r, z, len, w, tilt, back = false) {
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + 0.3;
-    const c = new THREE.Mesh(G.cone, mat);
-    c.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.8, z);
-    c.scale.set(w, w, len);
-    const dir = new THREE.Vector3(Math.cos(a) * tilt, Math.sin(a) * tilt, back ? -1 : 1).normalize();
-    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-    g.add(c);
-  }
-}
-
-const A = {
-  fighter(g, m) {
-    P(g, G.sph, m.hull, 0, 0, 0, 0.7, 0.3, 1.2);
-    P(g, G.cone, m.accent, 0.5, 0, 0.35, 0.18, 0.12, 1.2, 0, -0.25, 0);
-    P(g, G.cone, m.accent, -0.5, 0, 0.35, 0.18, 0.12, 1.2, 0, 0.25, 0);
-    P(g, G.sph, m.light, 0, 0.08, 0.3, 0.2, 0.14, 0.3);
-    engine(g, m, 0, 0, -0.5, 0.2);
-  },
-  corvette(g, m) {
-    P(g, G.sph, m.hull, 0, 0, -0.1, 0.7, 0.45, 1.5);
-    spikes(g, m.accent, 3, 0.3, 0.45, 1.0, 0.16, 0.25);
-    P(g, G.sph, m.light, 0, 0, 0.5, 0.24, 0.2, 0.3);
-    P(g, G.ico, m.dark, 0, 0.2, -0.4, 0.4, 0.3, 0.5);
-    engine(g, m, 0, 0, -0.75, 0.24);
-  },
-  collector(g, m) {
-    P(g, G.sph, m.hull, 0, 0, -0.15, 1.0, 0.8, 1.2);
-    P(g, G.cone, m.dark, 0.4, 0, 0.6, 0.2, 0.3, 0.9, 0, -0.5, 0);
-    P(g, G.cone, m.dark, -0.4, 0, 0.6, 0.2, 0.3, 0.9, 0, 0.5, 0);
-    P(g, G.sph, m.light, 0, 0, 0.42, 0.3, 0.3, 0.2);
-    P(g, G.ico, m.accent, 0, 0.3, -0.3, 0.6, 0.4, 0.6);
-    engine(g, m, 0, 0, -0.7, 0.2);
-  },
-  frigate(g, m) {
-    P(g, G.sph, m.hull, 0, 0, 0, 0.6, 0.48, 1.9);
-    P(g, G.ico, m.dark, 0, 0.14, -0.3, 0.44, 0.4, 0.9);
-    spikes(g, m.accent, 4, 0.22, 0.5, 0.9, 0.12, 0.2);
-    P(g, G.sph, m.light, 0, 0, 0.85, 0.16, 0.16, 0.2);
-    for (const z of [0.3, 0, -0.3]) {
-      P(g, G.sph, m.glow, 0.26, 0.05, z, 0.08, 0.08, 0.08);
-      P(g, G.sph, m.glow, -0.26, 0.05, z, 0.08, 0.08, 0.08);
-    }
-    spikes(g, m.dark, 3, 0.15, -0.75, 0.6, 0.12, 0.5, true);
-    engine(g, m, 0, 0, -0.9, 0.16);
-  },
-  destroyer(g, m) {
-    P(g, G.sph, m.hull, 0, 0, -0.1, 0.62, 0.5, 1.8);
-    P(g, G.ico, m.dark, 0, 0.12, -0.4, 0.5, 0.46, 0.9);
-    spikes(g, m.accent, 6, 0.22, 0.5, 1.0, 0.1, 0.22);
-    P(g, G.sph, m.glow, 0, 0, 0.72, 0.2, 0.2, 0.2);
-    for (const z of [0.4, 0.15, -0.1, -0.35]) {
-      P(g, G.sph, m.glow, 0.28, 0.06, z, 0.06, 0.06, 0.06);
-      P(g, G.sph, m.glow, -0.28, 0.06, z, 0.06, 0.06, 0.06);
-    }
-    spikes(g, m.dark, 5, 0.18, -0.8, 0.5, 0.1, 0.6, true);
-    engine(g, m, 0.1, 0, -0.95, 0.12);
-    engine(g, m, -0.1, 0, -0.95, 0.12);
-  },
-  mothership(g, m) {
-    P(g, G.sph, m.hull, 0, 0, 0, 0.8, 0.62, 1.6);
-    P(g, G.ico, m.dark, 0, 0.16, -0.3, 0.7, 0.5, 0.9);
-    P(g, G.ico, m.accent, 0, -0.18, 0.1, 0.6, 0.36, 0.8);
-    P(g, G.sph, m.glow, 0, 0, 0.7, 0.26, 0.24, 0.24);
-    spikes(g, m.accent, 7, 0.3, 0.5, 1.0, 0.1, 0.3);
-    spikes(g, m.dark, 6, 0.26, -0.7, 0.7, 0.12, 0.7, true);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      P(g, G.sph, m.glow, Math.cos(a) * 0.39, Math.sin(a) * 0.3, 0.1, 0.05, 0.05, 0.05);
-    }
-    const halo = new THREE.Group();
-    halo.position.z = -0.15;
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      P(halo, G.ico, m.dark, Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0, 0.14, 0.14, 0.22);
-      P(halo, G.sph, m.light, Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.1, 0.05, 0.05, 0.05);
-    }
-    g.add(halo);
-    g.userData.spin.push(halo);
-    engine(g, m, 0, 0, -0.85, 0.2);
-  },
-};
-
-const BUILDERS = { human: H, alien: A };
+const BUILDERS = { human: H, alien: XYR };
 
 // Detalle procedural del casco en espacio de objeto: paneles y ventanas (humanos)
-// o venas bioluminiscentes (alienígenas), más un borde de luz con el color de la facción.
+// o tejidos vivos (Xyr, según el tipo de material), más un borde de luz con el color de la facción.
 const DETAIL = {
   human: {
     color: `
@@ -246,27 +165,65 @@ const DETAIL = {
       totalEmissiveRadiance += vec3(1.0, 0.82, 0.5) * win * 1.6 * step(9.5, uS);`,
     rim: 'vec3(0.06, 0.15, 0.26)',
   },
-  alien: {
+  // Quitina: poros, estrías de crecimiento y brillo tornasolado al bies.
+  shell: {
     color: `
-      float n = vn(vO * 0.35) * 0.6 + vn(vO * 1.1) * 0.4;
-      diffuseColor.rgb *= 0.55 + 0.9 * n;`,
+      float n = vn(vP * 0.5) * 0.6 + vn(vP * 1.7) * 0.4;
+      diffuseColor.rgb *= (0.45 + 1.1 * n) * (0.8 + 0.2 * smoothstep(-0.3, 0.4, sin(vP.z * 5.0 + 4.0 * n)));`,
     glow: `
-      float v = abs(vn(vO * 0.16 + 4.0) + 0.5 * vn(vO * 0.4) - 0.75);
-      totalEmissiveRadiance += vec3(0.42, 1.0, 0.16) * (1.0 - smoothstep(0.0, 0.035, v)) * (0.5 + 0.35 * sin(uT * 2.0 + vO.z * 0.12));`,
-    rim: 'vec3(0.28, 0.42, 0.10)',
+      float f = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+      totalEmissiveRadiance += mix(vec3(0.20, 0.03, 0.30), vec3(0.02, 0.30, 0.26), smoothstep(0.35, 0.9, f + 0.25 * vn(vP * 0.3))) * f * f * 0.55;`,
+    rim: 'vec3(0.10, 0.22, 0.10)',
+  },
+  claw: {
+    color: 'diffuseColor.rgb *= 0.7 + 0.5 * vn(vP * vec3(2.2, 2.2, 0.6));',
+    glow: '',
+    rim: 'vec3(0.16, 0.12, 0.20)',
+  },
+  // Membrana: nervios finos y algo de luz que la atraviesa.
+  web: {
+    color: 'diffuseColor.rgb *= 0.6 + 0.7 * vn(vP * 0.8);',
+    glow: `
+      float v = abs(vn(vP * vec3(0.7, 0.7, 0.45) + 9.0) - 0.5);
+      totalEmissiveRadiance += vColor * 0.22 + vec3(0.30, 0.85, 0.14) * (1.0 - smoothstep(0.0, 0.05, v)) * 0.30;`,
+    rim: 'vec3(0.30, 0.10, 0.34)',
+  },
+  // Carne: venas que laten de la cola al morro.
+  flesh: {
+    color: 'diffuseColor.rgb *= 0.5 + 0.9 * vn(vP * 0.7);',
+    glow: `
+      float v = abs(vn(vP * 0.35 + 4.0) + 0.5 * vn(vP * 0.9) - 0.75);
+      float beat = 0.55 + 0.45 * sin(uT * 2.0 - vP.z * 0.35);
+      totalEmissiveRadiance += vec3(0.05, 0.03, 0.06) + vec3(0.42, 1.0, 0.16) * (1.0 - smoothstep(0.0, 0.11, v)) * beat;`,
+    rim: 'vec3(0.16, 0.34, 0.06)',
+  },
+  // Sacos: translúcidos, más claros en el centro, con grumos oscuros dentro.
+  sac: {
+    color: '',
+    glow: `
+      float c = abs(dot(normal, normalize(vViewPosition)));
+      float n = vn(vP * 0.9 + vec3(0.0, uT * 0.15, 0.0));
+      totalEmissiveRadiance += vec3(0.38, 0.95, 0.12) * (0.05 + 0.9 * c * c * smoothstep(0.2, 0.75, n)) * (0.85 + 0.15 * sin(uT * 1.7));`,
+    rim: 'vec3(0.18, 0.36, 0.05)',
   },
 };
 export const shipTime = { value: 0 };
 
+// Vaivén de alas y tentáculos: uv = (amplitud, fase). La posición desfasa a unas naves de otras.
+const SWAY = `
+  float ph = uT * 2.6 + uv.y - dot(modelMatrix[3].xyz, vec3(0.011, 0.007, 0.009));
+  transformed.xy += uv.x * vec2(0.45 * cos(ph * 0.8), sin(ph));`;
+
 function detailed(mat, faction, scale) {
   const m = mat.clone();
-  const D = DETAIL[faction];
+  const kind = mat.userData.kind || faction;
+  const D = DETAIL[kind];
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uS = { value: scale };
     sh.uniforms.uT = shipTime;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uS; varying vec3 vO; varying vec3 vON;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position * uS; vON = normal;');
+      .replace('#include <common>', '#include <common>\nuniform float uS; uniform float uT; varying vec3 vO; varying vec3 vON;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position * uS; vON = normal;' + (faction === 'alien' ? SWAY : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uS; uniform float uT; varying vec3 vO; varying vec3 vON;
@@ -280,12 +237,13 @@ function detailed(mat, faction, scale) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 an = abs(vON);
         vec2 q = an.x > 0.6 ? vO.yz : (an.y > 0.6 ? vO.xz : vO.xy);
+        vec3 vP = vO * sqrt(18.0 / uS); // detalle orgánico: escala suavizada entre naves
         { ${D.color} }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { ${D.glow} }
         totalEmissiveRadiance += ${D.rim} * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5);`);
   };
-  m.customProgramCacheKey = () => faction;
+  m.customProgramCacheKey = () => kind;
   return m;
 }
 
@@ -303,6 +261,7 @@ function template(faction, type) {
   const bake = (meshes, inv) =>
     mergeGeometries(meshes.map((m) => {
       const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      if (!m.userData.sway) geo.attributes.uv.array.fill(0);
       return geo.applyMatrix4(inv ? inv.clone().multiply(m.matrixWorld) : m.matrixWorld);
     }));
   const scale = SHIPS[faction][type].radius;
